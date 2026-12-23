@@ -14,5 +14,8 @@
 *.log
 coverage.out
 
+# Local scratch / secrets
+/tmp/
+
 # OS / editor
 .DS_Store
