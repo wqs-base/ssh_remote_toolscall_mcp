@@ -55,6 +55,56 @@ remote_tool (remote Linux, listens on 127.0.0.1:18765)
     runtime/agent.lock            # flock 单实例锁
 ```
 
+## 使用流程示意
+
+```mermaid
+flowchart TD
+    subgraph P1["1. 本地准备"]
+        A["构建或解压发布目录<br/>ssh-remote-mcp + dist/remote_tool-linux-*"] --> B["启动本地 MCP Server<br/>127.0.0.1:8899"]
+        B --> C["在 MCP 客户端注册<br/>http://127.0.0.1:8899/mcp"]
+        C --> D["（可选）本地终端预置凭据<br/>ssh-remote-mcp credential set mypc --host H --username U"]
+    end
+
+    subgraph P2["2. 添加并连接主机"]
+        E["ssh_add_host<br/>auth_type=password，auth_ref=credential:mypc"] --> F["ssh_connect"]
+        F --> G{"SSH 连接与 Host Key 校验"}
+        G -->|失败| H["ssh_status 查看 last_error<br/>修正凭据、指纹或 known_hosts"]
+        H --> F
+        G -->|成功| I["探测 uname -s 与 uname -m<br/>按需 SFTP 上传 remote_tool 并校验 SHA256"]
+        I --> J["写入配置与 Token<br/>后台启动 remote_tool"]
+        J --> K["建立 SSH 隧道<br/>127.0.0.1:动态端口 → 远程 127.0.0.1:18765"]
+        K --> L{"/health 与协议版本校验"}
+        L -->|失败| H
+        L -->|成功| M["READY<br/>SSH、Agent、隧道、健康检查全部通过"]
+    end
+
+    subgraph P3["3. 执行远程操作"]
+        M --> N1["Native Tools<br/>remote_grep、remote_find、remote_read_file<br/>remote_write_file、remote_execute、remote_system_info"]
+        M --> N2["同步 Shell<br/>remote_shell 返回 exit_code、stdout、stderr"]
+        M --> N3["异步任务<br/>remote_shell_start 返回 task_id"]
+        N3 --> O1["remote_task_status 轮询状态"]
+        N3 --> O2["remote_task_output 按 offset 读取 stdout / stderr"]
+        N3 --> O3["remote_task_input 写入 stdin 或 PTY"]
+        N3 --> O4["remote_task_cancel 取消整个进程组"]
+    end
+
+    subgraph P4["4. 断开与恢复"]
+        M -.->|"SSH 断开或本地服务退出"| Q["远程任务继续运行"]
+        Q -.->|"重新 ssh_connect"| M
+        M --> R["ssh_disconnect 或 ssh_remove_host"]
+    end
+
+    D -.-> E
+```
+
+操作步骤：
+
+1. 构建或解压发布目录，启动 `ssh-remote-mcp`，在 MCP 客户端注册 `http://127.0.0.1:8899/mcp`。
+2. 需要避免密码进入对话时，在本地终端执行 `ssh-remote-mcp credential set <id> --host <host> --username <user>` 预置凭据。
+3. 调用 `ssh_add_host` 添加主机；调用 `ssh_connect` 完成 SSH 连接、Agent 部署、隧道建立和健康检查，直到 `ready=true`。
+4. 按任务类型选择工具：结构化操作使用 Native Tools，短命令使用 `remote_shell`，长时间任务使用 `remote_shell_start` 并通过 `remote_task_*` 轮询、读取输出、输入或取消。
+5. SSH 断开后重新调用 `ssh_connect`，使用原 `task_id` 和 `offset` 继续读取任务；结束时调用 `ssh_disconnect` 或 `ssh_remove_host`。
+
 ## 构建与发布
 
 要求 Go 1.26 及以上版本。构建产物位于 `dist/`：
