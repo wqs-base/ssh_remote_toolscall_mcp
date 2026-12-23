@@ -1,0 +1,57 @@
+# ssh-remote-mcp configuration example.
+# Default location: ~/.ssh-remote-mcp/config.yaml
+# Environment overrides: SSH_REMOTE_MCP_CONFIG, SSH_REMOTE_MCP_LISTEN,
+# SSH_REMOTE_MCP_DATA_DIR, SSH_REMOTE_MCP_LOG_LEVEL, SSH_REMOTE_MCP_LOG_FORMAT,
+# SSH_REMOTE_MCP_KNOWN_HOSTS, SSH_REMOTE_MCP_AGENT_BINARIES_DIR.
+
+server:
+  listen: "127.0.0.1:8899"
+  shutdown_timeout: 10s
+  read_header_timeout: 10s
+  mcp_max_body_bytes: 16777216
+
+storage:
+  data_dir: "~/.ssh-remote-mcp"
+  # Empty means <data_dir>/data.db.
+  db_path: ""
+
+logging:
+  level: "info"          # debug, info, warn, error
+  format: "text"         # text or json
+  # Empty means <data_dir>/logs/ssh-remote-mcp.log. Logs are also written to stderr.
+  file: ""
+
+ssh:
+  connect_timeout: 10s
+  keepalive_interval: 15s
+  keepalive_timeout: 10s
+  keepalive_failures: 3
+  command_timeout: 20s
+  # Host keys are always verified: either the host config pins a SHA256
+  # fingerprint or the key must exist in this known_hosts file.
+  known_hosts_path: "~/.ssh/known_hosts"
+  # Empty means <data_dir>/credentials (0600 files, mode 0700 directory).
+  credentials_dir: ""
+  # Empty means <data_dir>/tokens (per-host agent tokens, 0600 files).
+  tokens_dir: ""
+
+agent:
+  # Directory containing remote_tool-linux-amd64 and remote_tool-linux-arm64.
+  # Relative paths are resolved against the working directory and then the
+  # executable directory.
+  binaries_dir: "dist"
+  start_timeout: 15s
+  stop_timeout: 5s
+  health_timeout: 3s
+  health_interval: 30s
+  default_port: 18765
+
+remote:
+  control_timeout: 20s
+  request_timeout: 60s
+  max_response_bytes: 33554432
+
+retention:
+  operations_days: 30
+  connections_days: 7
+  cleanup_interval: 1h

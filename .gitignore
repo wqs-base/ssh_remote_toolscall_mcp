@@ -1,0 +1,18 @@
+# Build output and distribution artifacts
+/dist/
+/release/
+/ssh-remote-mcp
+/ssh-remote-mcp.exe
+/remote_tool
+*.exe
+*.test
+
+# Local runtime data
+*.db
+*.db-wal
+*.db-shm
+*.log
+coverage.out
+
+# OS / editor
+.DS_Store

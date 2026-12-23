@@ -1,0 +1,36 @@
+# Remote agent configuration example.
+# Installed to ~/.remote_tool/config/config.yaml by ssh-remote-mcp.
+# Manual use: remote_tool --config /path/to/config.yaml
+
+listen: "127.0.0.1:18765"
+data_dir: "~/.remote_tool"
+token_file: "~/.remote_tool/config/token"
+log_file: "~/.remote_tool/logs/agent.log"
+log_level: "info"
+
+# Native tool file access is restricted to these resolved roots. Symlinks are
+# resolved before the containment check. ["/"] allows the whole filesystem.
+allowed_roots:
+  - "/"
+
+max_concurrent_tools: 8
+max_concurrent_tasks: 16
+
+default_tool_timeout_ms: 30000
+max_tool_timeout_ms: 300000
+
+default_shell_timeout_ms: 30000
+max_shell_timeout_ms: 3600000
+
+default_task_timeout_ms: 3600000
+max_task_timeout_ms: 86400000
+
+default_max_output_size: 1048576
+max_output_size_cap: 67108864
+output_segment_size: 1048576
+max_output_read_size: 1048576
+
+max_tasks_retained: 500
+task_retention_hours: 168
+kill_grace_ms: 3000
+max_request_body_bytes: 8388608
